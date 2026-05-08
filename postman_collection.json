@@ -1,0 +1,248 @@
+{
+  "info": {
+    "name": "Fintech API - Lab 7",
+    "description": "Coleccion Postman - API production-ready con Node.js / Express\nAutor: Daniel David Arteaga Perez\nFecha: 7 mayo 2026",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "token",   "value": "mi-token-secreto-fintech-2026" },
+    { "key": "pagoId",  "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "GET /health - Liveness check",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/health"
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"status\": \"ok\",\n  \"uptime\": 12.34,\n  \"timestamp\": \"2026-05-07T15:00:00.000Z\",\n  \"version\": \"1.0.0\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Pagos - Happy Path",
+      "item": [
+        {
+          "name": "POST /pagos - Crear pago (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/v1/pagos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"monto\": 150000,\n  \"moneda\": \"COP\",\n  \"idempotencyKey\": \"key-001\"\n}"
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "status": "Created",
+              "code": 201,
+              "body": "{\n  \"id\": \"uuid-generado\",\n  \"monto\": 150000,\n  \"moneda\": \"COP\",\n  \"estado\": \"pendiente\",\n  \"idempotencyKey\": \"key-001\",\n  \"createdAt\": \"2026-05-07T15:00:00.000Z\",\n  \"deletedAt\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "POST /pagos - Idempotencia (200)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/v1/pagos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"monto\": 150000,\n  \"moneda\": \"COP\",\n  \"idempotencyKey\": \"key-001\"\n}"
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK - Mismo recurso",
+              "status": "OK",
+              "code": 200,
+              "body": "{ /* mismo pago anterior */ }"
+            }
+          ]
+        },
+        {
+          "name": "GET /pagos - Listar con paginacion",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/pagos?page=1&limit=10",
+              "query": [
+                { "key": "page",  "value": "1" },
+                { "key": "limit", "value": "10" }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"data\": [],\n  \"meta\": { \"page\": 1, \"limit\": 10, \"total\": 0, \"pages\": 0 }\n}"
+            }
+          ]
+        },
+        {
+          "name": "GET /pagos/:id - Detalle",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/v1/pagos/{{pagoId}}"
+          }
+        },
+        {
+          "name": "PATCH /pagos/:id/estado - Aprobar",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/v1/pagos/{{pagoId}}/estado",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"aprobado\"\n}"
+            }
+          }
+        },
+        {
+          "name": "DELETE /pagos/:id - Soft delete",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/v1/pagos/{{pagoId}}"
+          },
+          "response": [
+            {
+              "name": "200 OK - Soft delete",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"message\": \"Pago eliminado correctamente (soft delete)\",\n  \"pago\": { \"deletedAt\": \"2026-05-07T15:05:00.000Z\" }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Pagos - Error Path",
+      "item": [
+        {
+          "name": "POST /pagos - Sin token (401)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/pagos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"monto\": 100,\n  \"moneda\": \"COP\"\n}"
+            }
+          },
+          "response": [
+            {
+              "name": "401 Unauthorized",
+              "status": "Unauthorized",
+              "code": 401,
+              "body": "{\n  \"type\": \"https://httpstatuses.com/401\",\n  \"title\": \"Unauthorized\",\n  \"status\": 401,\n  \"detail\": \"Encabezado Authorization ausente o mal formado. Use: Bearer <token>\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "POST /pagos - Monto negativo (422)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/v1/pagos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"monto\": -500,\n  \"moneda\": \"COP\"\n}"
+            }
+          },
+          "response": [
+            {
+              "name": "400 Bad Request",
+              "status": "Bad Request",
+              "code": 400,
+              "body": "{\n  \"type\": \"https://httpstatuses.com/400\",\n  \"title\": \"Bad Request\",\n  \"status\": 400,\n  \"detail\": \"\\\"monto\\\" must be a positive number\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "POST /pagos - Moneda invalida (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/v1/pagos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"monto\": 1000,\n  \"moneda\": \"XYZ\"\n}"
+            }
+          }
+        },
+        {
+          "name": "GET /pagos/:id - ID inexistente (404)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/v1/pagos/id-que-no-existe"
+          },
+          "response": [
+            {
+              "name": "404 Not Found",
+              "status": "Not Found",
+              "code": 404,
+              "body": "{\n  \"type\": \"https://httpstatuses.com/404\",\n  \"title\": \"Not Found\",\n  \"status\": 404,\n  \"detail\": \"Pago no encontrado\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "PATCH /pagos/:id/estado - Transicion invalida (422)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/api/v1/pagos/{{pagoId}}/estado",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"aprobado\"\n}"
+            }
+          },
+          "response": [
+            {
+              "name": "422 - Pago ya aprobado",
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "body": "{\n  \"type\": \"https://api.fintech.co/errors/TRANSICION_INVALIDA\",\n  \"title\": \"TRANSICION_INVALIDA\",\n  \"status\": 422,\n  \"detail\": \"No se puede aprobar un pago en estado 'aprobado'\"\n}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
